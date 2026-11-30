@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Misión Gramática</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+/* VOICE: juego educativo alegre, consignas cortas, para chicos de 9 y 10 años
+   IDEA: un mapa de misiones como en un videojuego; cada ficha es un mundo con su color
+   PICTURE: Lexi, un libro-robot simpático, entre bloques de letras 3D
+   COLOUR and TYPE: cielo azul, sol amarillo, un color fuerte por ficha; Baloo 2 + Nunito
+   LAYOUT: pantallas de una sola columna en celular; actividad grande al centro */
+:root{color-scheme:light dark;--bg:light-dark(#fff4de,#141731);--ink:light-dark(#1d2142,#f4f2ff);--mut:light-dark(#575b7a,#b9bce0);--card:light-dark(#ffffff,#20244a);--line:light-dark(#efdcba,#363c74);--sky:#2563eb;--sun:#ffc531;--ok:#16a34a;--bad:#dc2626;--c:#2563eb}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,h4,h5{font-family:'Baloo 2',Nunito,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+.scr{display:none;padding-bottom:60px}.scr.on{display:block}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+.mini{font-size:15px;color:var(--mut)}.w{color:#fff}.mini.w{color:#e8eeff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:10px 22px;border:0;border-radius:18px;background:var(--c);color:#fff;font:700 19px 'Baloo 2',sans-serif;box-shadow:0 6px 0 color-mix(in srgb,var(--c) 60%,#000),0 10px 18px rgba(0,0,0,.12);transition:transform .08s,box-shadow .08s;text-align:center}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 60%,#000)}
+.btn.ghost{background:var(--card);color:var(--ink);box-shadow:0 5px 0 var(--line)}
+.btn.red{--c:#dc2626}.btn.sm{min-height:44px;padding:6px 14px;font-size:17px}.btn.wide{width:100%}
+.btn.off{filter:grayscale(.7);opacity:.7}
+.link{background:none;border:0;color:var(--mut);text-decoration:underline;font-weight:700;min-height:44px;padding:6px 10px}
+:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+input,select{font:600 17px Nunito,sans-serif;width:100%;min-height:52px;border-radius:14px;border:3px solid var(--line);padding:8px 14px;background:var(--card);color:var(--ink)}
+label.l{display:block;font-weight:800;margin:14px 0 6px}
+/* login */
+.hero{background:linear-gradient(180deg,#2563eb 0%,#4f86ff 70%,#7fb0ff 100%);color:#fff;overflow:hidden}
+.hin{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center;padding-block:clamp(24px,4vw,52px)}
+.hero h1{font-size:clamp(40px,6vw,64px);color:#fff;text-shadow:0 4px 0 #173aa8}
+.hero p.big{font-size:19px;margin:8px 0 0;color:#eaf1ff}
+.scene{width:100%;height:auto;display:block;max-height:340px}
+.login{background:var(--card);color:var(--ink);border-radius:28px;padding:clamp(18px,3vw,30px);box-shadow:0 10px 0 #173aa8,0 24px 50px rgba(0,0,0,.2)}
+.login h2{font-size:28px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.locked{min-height:52px;display:flex;align-items:center;padding:8px 14px;border-radius:14px;background:color-mix(in srgb,var(--sky) 12%,var(--card));font-weight:800}
+#resume{display:grid;gap:8px;margin-top:14px}
+.foot{text-align:center;padding-top:14px}
+/* map */
+.top{background:var(--sky);color:#fff;padding:14px 0 18px}
+.toprow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.toprow .who{flex:1 1 220px;display:flex;align-items:center;gap:12px}
+.toprow svg{width:58px;height:58px;flex:none}
+.top h2{font-size:26px;color:#fff}
+.bar{height:14px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;display:block}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c),color-mix(in srgb,var(--c) 55%,#fff));border-radius:inherit;transition:width .4s}
+.bar.lite{background:rgba(255,255,255,.28);margin-top:12px}.bar.lite i{background:linear-gradient(90deg,var(--sun),#fff3b0)}
+.h2{font-size:28px;margin:26px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px}
+.fc{display:grid;gap:8px;text-align:left;background:var(--card);border-radius:24px;padding:18px;border:3px solid color-mix(in srgb,var(--c) 35%,transparent);box-shadow:0 8px 0 color-mix(in srgb,var(--c) 45%,transparent);transition:transform .15s}
+.fc:hover{transform:translateY(-3px)}
+.fc b{font:800 15px Nunito;color:var(--c);display:block}.fct{font:800 23px 'Baloo 2';line-height:1.1}.sub{font-size:15px;color:var(--mut)}
+.badge{width:62px;height:62px;border-radius:20px;background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--c) 50%,#fff),var(--c) 62%);box-shadow:inset 0 -6px 0 color-mix(in srgb,var(--c) 65%,#000),0 6px 10px rgba(0,0,0,.15);color:#fff;font:800 28px 'Baloo 2';display:grid;place-items:center;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+.badge.sm{width:48px;height:48px;font-size:22px;border-radius:15px;border:3px solid #fff}
+.final{margin-top:34px;text-align:center;display:grid;justify-items:center;gap:10px}
+/* activity */
+.ah{background:var(--c);color:#fff;padding:14px 0 18px}
+.ahrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.aht{display:flex;gap:12px;align-items:center}
+.ah h2{font-size:28px;color:#fff}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.step{width:44px;height:44px;border-radius:13px;border:0;background:rgba(255,255,255,.22);color:#fff;font:800 18px 'Baloo 2';position:relative}
+.step.cur{background:#fff;color:var(--c);box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.step.ok::after{content:'✓';position:absolute;right:-5px;top:-7px;width:20px;height:20px;border-radius:50%;background:var(--sun);color:#1d2142;font:800 13px/20px Nunito}
+.card{background:var(--card);border-radius:26px;padding:clamp(18px,3vw,30px);box-shadow:0 8px 0 var(--line),0 18px 40px rgba(0,0,0,.07);margin:22px 0}
+.lv{display:inline-block;background:color-mix(in srgb,var(--c) 15%,transparent);color:color-mix(in srgb,var(--c) 70%,var(--ink));font-weight:800;border-radius:99px;padding:4px 12px;font-size:14px}
+.at{font-size:clamp(26px,3.4vw,34px);margin:10px 0 4px}
+.q{color:var(--mut);margin:0 0 8px}
+.item{padding:16px 0;border-top:2px dashed var(--line)}
+.iq{margin:0;font-weight:700;font-size:18px}.num{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--c);color:#fff;font:800 16px 'Baloo 2';margin-right:8px}
+.flag{background:#fee2e2;color:#b91c1c;border-radius:8px;padding:1px 8px;font-size:14px;font-weight:800}
+.opts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.opt,.ml,.mr{min-height:48px;padding:8px 18px;border-radius:14px;border:3px solid var(--line);background:var(--card);font-weight:800;box-shadow:0 4px 0 var(--line);text-align:left}
+.opt.sel,.ml.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 15%,var(--card));box-shadow:0 4px 0 color-mix(in srgb,var(--c) 55%,#000)}
+.blank{display:inline-block;min-width:100px;border-bottom:3px solid var(--c);text-align:center;font-weight:800;color:var(--c)}
+.ctx{background:color-mix(in srgb,var(--sun) 22%,var(--card));border-radius:18px;padding:16px 18px;font-size:18px;margin:10px 0 6px;border:2px solid color-mix(in srgb,var(--sun) 60%,transparent)}
+.bank{min-height:76px;display:flex;flex-wrap:wrap;gap:10px;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--ink) 5%,transparent);border:3px dashed var(--line);align-items:center}
+.bins{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+.bin{border-radius:18px;border:3px solid color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 7%,var(--card));min-height:160px;padding:10px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.bin h4{font-size:19px;text-align:center;padding:6px;border-radius:12px;background:var(--c);color:#fff}
+.tbl .bin{border-radius:6px;background:repeating-linear-gradient(var(--card) 0 50px,var(--line) 50px 52px);background-position:0 46px}
+.bin.hot{outline:4px solid var(--sun)}
+.chip{touch-action:none;user-select:none;-webkit-user-select:none;padding:8px 16px;min-height:44px;border-radius:14px;border:0;background:var(--card);font-weight:800;box-shadow:0 4px 0 var(--line),inset 0 0 0 2px var(--line)}
+.chip.sel{background:var(--sun);color:#1d2142;box-shadow:0 4px 0 #c99500}
+.dragg{position:fixed;pointer-events:none;z-index:50;transform:translate(-50%,-50%) rotate(-4deg);box-shadow:0 14px 26px rgba(0,0,0,.25)!important;background:var(--sun);color:#1d2142}
+.mt{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(44px,10vw,130px);margin-top:12px}
+.mt svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.col{display:grid;gap:10px;align-content:start}
+.ml,.mr{width:100%;position:relative;z-index:1}
+.mr .dots{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}.mr .dots i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.ml.on{border-color:var(--pc)}
+.txt{font-size:20px;line-height:2.2;margin-top:8px}
+.tok{border:0;background:none;padding:2px 3px;border-radius:8px;font:inherit;font-weight:700;color:var(--ink)}
+.tok:hover{background:color-mix(in srgb,var(--c) 12%,transparent)}
+.tok.sel{background:var(--sun);color:#1d2142;box-shadow:0 3px 0 #c99500}
+.tagtxt{line-height:2.6}
+.tagw{background:color-mix(in srgb,var(--c) 18%,transparent);border-radius:8px;padding:2px 6px;font-weight:800}
+select.tg{display:inline-block;width:auto;min-height:42px;font-size:16px;border:3px solid var(--c);padding:4px 8px;margin:0 6px 0 4px;vertical-align:middle;border-radius:12px}
+.nav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* results */
+.resband{background:linear-gradient(180deg,#2563eb,#4f86ff);color:#fff;padding:clamp(24px,4vw,48px) 0}
+.resin{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(16px,4vw,40px);align-items:center}
+.resband h1{font-size:clamp(34px,5vw,52px);color:#fff}.resband p{margin:6px 0 0}
+.medal{width:170px;height:170px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff1a8,#ffc531 45%,#e09a00);box-shadow:inset 0 -10px 0 #c98400,0 10px 0 #173aa8,0 20px 30px rgba(0,0,0,.25);display:grid;place-items:center;align-content:center;color:#5a3b00;animation:pop .6s ease-out}
+.medal b{font:800 64px/1 'Baloo 2'}.medal span,.medal small{font-weight:800;font-size:15px}
+.resmas{width:150px;height:150px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
+.tile{background:var(--card);border-radius:20px;padding:14px 16px;box-shadow:0 6px 0 var(--line)}
+.tile b{display:block;font:800 32px/1.1 'Baloo 2'}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{padding:10px 8px;border-bottom:2px solid var(--line);text-align:left;vertical-align:middle}
+th{font-size:14px;color:var(--mut)}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.pill{border-radius:99px;padding:3px 10px;font-weight:800;font-size:14px;white-space:nowrap;display:inline-block}
+.p1{background:#dcfce7;color:#166534}.p2{background:#fef3c7;color:#92400e}.p3{background:#fee2e2;color:#991b1b}
+.acts{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+.rv h4{font-size:22px;margin:22px 0 6px;color:var(--sky)}.rv h5{font-size:18px;margin:14px 0 4px}
+.rv .row{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.mk{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800}
+.y .mk{background:var(--ok)}.n .mk{background:var(--bad)}
+.why{font-size:15px;margin-top:2px;color:color-mix(in srgb,var(--sky) 70%,var(--ink))}
+/* teacher */
+.dochead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin:26px 0 10px}
+.filters{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:10px;margin:12px 0}
+code{background:color-mix(in srgb,var(--ink) 8%,transparent);padding:1px 6px;border-radius:6px;overflow-wrap:anywhere}
+/* overlays */
+.modal{position:fixed;inset:0;background:rgba(10,12,30,.55);display:none;place-items:center;z-index:70;padding:16px}.modal.on{display:grid}
+.mbox{max-width:460px;width:100%;margin:0}.mbox h3{font-size:26px;margin-bottom:8px}.mbox .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,160%);background:#1d2142;color:#fff;padding:12px 20px;border-radius:16px;font-weight:800;z-index:90;transition:transform .3s;max-width:92vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}.toast.on{transform:translate(-50%,0)}
+.cf{position:fixed;inset:0;pointer-events:none;z-index:80}
+@keyframes pop{0%{transform:scale(.5)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.bob{animation:bob 3.2s ease-in-out infinite}
+@media(max-width:760px){.hin{grid-template-columns:1fr}.scene{max-height:240px}.resin{grid-template-columns:1fr;justify-items:center;text-align:center}.resmas{display:none}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:2px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:13px;font-weight:700}.stack td:empty{display:none}.txt{font-size:18px}.filters{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b97ff"/><stop offset="1" stop-color="#2156d9"/></linearGradient>
+<radialGradient id="gG" cx=".5" cy=".4" r=".6"><stop offset="0" stop-color="#a7e37a"/><stop offset="1" stop-color="#4fa83a"/></radialGradient>
+<symbol id="lexi" viewBox="0 0 200 200">
+<ellipse cx="100" cy="188" rx="58" ry="9" fill="#000" opacity=".16"/>
+<line x1="100" y1="52" x2="100" y2="28" stroke="#1d2142" stroke-width="5" stroke-linecap="round"/>
+<path d="M100 6l6 12 13 2-9.5 9 2.3 13L100 36l-11.8 6 2.3-13L81 20l13-2z" fill="#ffc531" stroke="#c99500" stroke-width="2.5" stroke-linejoin="round"/>
+<rect x="18" y="100" width="34" height="17" rx="8.5" fill="#ea580c" transform="rotate(-28 35 108)"/>
+<rect x="148" y="88" width="34" height="17" rx="8.5" fill="#ea580c" transform="rotate(-48 165 96)"/>
+<rect x="64" y="172" width="22" height="14" rx="7" fill="#173aa8"/><rect x="114" y="172" width="22" height="14" rx="7" fill="#173aa8"/>
+<rect x="38" y="48" width="124" height="130" rx="26" fill="url(#gB)" stroke="#173aa8" stroke-width="4"/>
+<path d="M54 60h92" stroke="#fff" stroke-opacity=".45" stroke-width="6" stroke-linecap="round"/>
+<rect x="52" y="68" width="96" height="98" rx="16" fill="#fffaf0"/>
+<line x1="100" y1="72" x2="100" y2="162" stroke="#eadfc8" stroke-width="3"/>
+<path d="M62 86h26M62 150h20M114 150h24" stroke="#eadfc8" stroke-width="3" stroke-linecap="round"/>
+<circle cx="80" cy="106" r="11" fill="#1d2142"/><circle cx="120" cy="106" r="11" fill="#1d2142"/>
+<circle cx="84" cy="102" r="4" fill="#fff"/><circle cx="124" cy="102" r="4" fill="#fff"/>
+<ellipse cx="66" cy="126" rx="8" ry="5" fill="#ff9bb3"/><ellipse cx="134" cy="126" rx="8" ry="5" fill="#ff9bb3"/>
+<path d="M86 128q14 15 28 0" fill="none" stroke="#1d2142" stroke-width="5" stroke-linecap="round"/>
+</symbol>
+<symbol id="blk" viewBox="0 0 60 66"><rect y="8" width="60" height="58" rx="13" fill="#000" opacity=".22"/><rect width="60" height="58" rx="13" fill="currentColor"/><rect x="6" y="5" width="48" height="8" rx="4" fill="#fff" opacity=".3"/></symbol>
+</defs>
+</svg>
+
+<section id="s-login" class="scr on">
+  <div class="hero">
+    <div class="wrap hin">
+      <div>
+        <h1>Misión Gramática</h1>
+        <p class="big">Fichas interactivas de Lengua · 4.º grado. Resolvé las misiones, juntá puntos y descubrí cuánto sabés de las clases de palabras.</p>
+        <svg class="scene" viewBox="0 0 440 320" role="img" aria-label="Lexi, el libro explorador, entre bloques de letras">
+          <ellipse cx="80" cy="60" rx="46" ry="16" fill="#fff" opacity=".55"/><ellipse cx="112" cy="50" rx="30" ry="14" fill="#fff" opacity=".55"/>
+          <ellipse cx="360" cy="40" rx="40" ry="13" fill="#fff" opacity=".45"/>
+          <ellipse cx="220" cy="292" rx="200" ry="26" fill="url(#gG)"/>
+          <ellipse cx="220" cy="286" rx="190" ry="18" fill="#b9ec8f" opacity=".6"/>
+          <g class="bob"><use href="#lexi" x="130" y="64" width="190" height="190"/></g>
+          <g style="color:#ea580c"><use href="#blk" x="34" y="196" width="66" height="72"/><text x="67" y="243" text-anchor="middle" font-family="'Baloo 2',sans-serif" font-weight="800" font-size="36" fill="#fff">S</text></g>
+          <g style="color:#db2777"><use href="#blk" x="62" y="128" width="54" height="60"/><text x="89" y="167" text-anchor="middle" font-family="'Baloo 2',sans-serif" font-weight="800" font-size="30" fill="#fff">A</text></g>
+          <g style="color:#0d9488"><use href="#blk" x="336" y="200" width="66" height="72"/><text x="369" y="247" text-anchor="middle" font-family="'Baloo 2',sans-serif" font-weight="800" font-size="36" fill="#fff">V</text></g>
+          <g style="color:#7c3aed"><use href="#blk" x="330" y="118" width="54" height="60"/><text x="357" y="157" text-anchor="middle" font-family="'Baloo 2',sans-serif" font-weight="800" font-size="30" fill="#fff">P</text></g>
+        </svg>
+      </div>
+      <form class="login" id="fLogin" autocomplete="off">
+        <h2>¿Quién juega hoy?</h2>
+        <label class="l" for="iNom">Nombre</label><input id="iNom" maxlength="40">
+        <label class="l" for="iApe">Apellido</label><input id="iApe" maxlength="40">
+        <span class="l" style="display:block;font-weight:800;margin:14px 0 6px">Grado y división</span>
+        <div class="seg"><button type="button" class="opt" data-go="div" data-div="A">4.º A</button><button type="button" class="opt" data-go="div" data-div="B">4.º B</button></div>
+        <label class="l" for="iMode">Actividad</label><div id="modeBox"></div>
+        <div style="margin-top:20px"><button class="btn wide" type="submit">¡Comenzar la misión!</button></div>
+        <div id="resume"></div>
+      </form>
+    </div>
+  </div>
+  <div class="wrap foot"><button class="link" data-go="doc">Acceso docente</button></div>
+</section>
+
+<section id="s-map" class="scr"><div id="mapHead"></div><div class="wrap" id="mapBody"></div></section>
+<section id="s-act" class="scr"><div id="actHead"></div><div class="wrap"><div class="card"><div id="actTop"></div><div id="actBody"></div></div><div class="nav" id="actNav"></div></div></section>
+<section id="s-res" class="scr"><div id="resBody"></div></section>
+<section id="s-doc" class="scr"><div class="wrap" id="docBody"></div></section>
+<div class="modal" id="modal"><div class="card mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+/* ================= CONTENIDOS ================= */
+const CN={sus:'Sustantivos',adj:'Adjetivos calificativos y gentilicios',num:'Adjetivos numerales',ver:'Verbos',art:'Artículos',pro:'Pronombres personales'};
+const CK=['sus','adj','num','ver','art','pro'];
+const LV={1:'Nivel 1 · Reconocimiento',2:'Nivel 2 · Clasificación y aplicación',3:'Nivel 3 · Análisis en oraciones',4:'Nivel 4 · Integración en textos'};
+const KN={mc:'Elegí la respuesta correcta',sort:'Clasificar palabras',tf:'Verdadero o falso',match:'Unir con flechas',odd:'Encontrá el intruso',detect:'Detectives de palabras',fill:'Completar oraciones',fix:'Corregir oraciones',tag:'Desafío en el texto'};
+const DQ={mc:'Tocá la opción correcta en cada pregunta.',sort:'Arrastrá cada palabra a su caja. También podés tocar la palabra y después la caja.',tf:'Leé cada oración y elegí Verdadero o Falso.',match:'Tocá una palabra de la izquierda y después su pareja de la derecha.',odd:'En cada grupo, tocá la palabra que no pertenece.',fill:'Elegí la palabra que completa cada oración.',fix:'Cada caso tiene un error. Elegí la corrección.'};
+
+const F=[
+{id:'sustantivos',n:'Sustantivos',b:'S',col:'#ea580c',c:'sus',sub:'Propios, comunes, concretos, abstractos, individuales y colectivos',acts:[
+ {k:'mc',lv:1,items:[
+  ['¿Cuál es un sustantivo propio?',['Mendoza','río','ciudad','montaña'],'Nombra un lugar en particular y se escribe con mayúscula.'],
+  ['¿Cuál es un sustantivo común?',['pelota','Lionel','Aconcagua','Argentina'],'Nombra cualquier objeto de su clase, no uno en particular.'],
+  ['¿Cuál es un sustantivo abstracto?',['alegría','mesa','perro','lápiz'],'La alegría no se ve ni se toca: se siente.'],
+  ['¿Cuál es un sustantivo colectivo?',['enjambre','abeja','flor','miel'],'Nombra un conjunto de abejas, aunque esté en singular.']]},
+ {k:'sort',lv:1,cats:['Propio','Común'],long:['sustantivo propio: nombra a alguien o algo en particular','sustantivo común: nombra a cualquiera de su clase'],items:[['Rosario',0],['escuela',1],['Tobi',0],['gato',1],['Brasil',0],['cuaderno',1],['Andes',0],['maestra',1]]},
+ {k:'tf',lv:2,items:[
+  ['«Felicidad» es un sustantivo concreto.',false,'Es abstracto: no se puede ver ni tocar.'],
+  ['«Bosque» es un sustantivo colectivo.',true,'Nombra un conjunto de árboles.'],
+  ['Los sustantivos propios se escriben con mayúscula inicial.',true,'Por ejemplo: Valentina, Salta, Nilo.'],
+  ['«Árbol» es un sustantivo colectivo.',false,'Es individual: nombra un solo árbol.'],
+  ['«Perro» es común y también concreto.',true,'Una misma palabra puede clasificarse con más de un criterio.']]},
+ {k:'match',lv:2,q:'Tocá un sustantivo individual y después su colectivo.',wt:'«{r}» es el colectivo de «{l}».',items:[['oveja','rebaño'],['pez','cardumen'],['músico','orquesta'],['soldado','ejército'],['isla','archipiélago']]},
+ {k:'sort',table:1,t:'Clasificar en tablas',lv:2,q:'Ubicá cada palabra en la columna correcta.',cats:['Concreto','Abstracto'],long:['sustantivo concreto: se puede percibir con los sentidos','sustantivo abstracto: no se puede ver ni tocar'],items:[['zapatilla',0],['miedo',1],['amistad',1],['nube',0],['valentía',1],['guitarra',0]]},
+ {k:'odd',lv:3,items:[
+  [['jauría','rebaño','bandada','perro'],'perro','«perro» es individual; los demás son colectivos.'],
+  [['Juan','Córdoba','Nilo','ciudad'],'ciudad','«ciudad» es común; los demás son propios.'],
+  [['tristeza','bondad','miedo','silla'],'silla','«silla» es concreto; los demás son abstractos.'],
+  [['lápiz','goma','regla','paciencia'],'paciencia','«paciencia» es abstracto; los demás son objetos concretos.']]},
+ {k:'detect',lv:3,q:'Tocá los 7 sustantivos comunes del texto. ¡Ojo con los propios!',what:'un sustantivo común',text:'El *dragón* Fermín vivía en una *cueva* cerca del *lago*. Cada *mañana*, una *bandada* de *loros* lo despertaba con su *canción*.'},
+ {k:'tag',t:'Desafío de la ficha',lv:4,q:'Elegí la clasificación de cada sustantivo marcado.',opts:['propio','colectivo','abstracto','individual y concreto'],whyOpt:['nombra a alguien o algo en particular','nombra un conjunto','no se puede ver ni tocar','nombra un solo ser u objeto que se puede percibir'],text:'En la escuela, el [equipo|1] de fútbol entrenaba con mucha [alegría|2]. [Valentina|0] llevó una [pelota|3] nueva y el [público|1] aplaudió con [entusiasmo|2]. Al final, el dragón [Fermín|0] trajo jugo para todos.'}
+]},
+{id:'adjetivos',n:'Adjetivos',b:'A',col:'#db2777',c:'adj',sub:'Calificativos y gentilicios',acts:[
+ {k:'mc',lv:1,items:[
+  ['¿Qué indica un adjetivo calificativo?',['Una cualidad del sustantivo','Una acción','Un lugar','Una cantidad'],'Dice cómo es el sustantivo: grande, suave, valiente…'],
+  ['¿Cuál es un adjetivo gentilicio?',['mendocino','alto','rápido','verde'],'Indica el lugar de origen: de Mendoza.'],
+  ['En «el gato travieso», ¿cuál es el adjetivo?',['travieso','el','gato'],'«travieso» dice cómo es el gato.'],
+  ['Alguien nacido en Córdoba es…',['cordobés','cordobino','cordobense'],'El gentilicio de Córdoba es «cordobés».']]},
+ {k:'sort',lv:1,cats:['Calificativo','Gentilicio'],long:['adjetivo calificativo: indica una cualidad','adjetivo gentilicio: indica el lugar de origen'],items:[['valiente',0],['salteño',1],['enorme',0],['japonés',1],['suave',0],['chileno',1],['dulce',0],['porteño',1]]},
+ {k:'fill',lv:2,items:[
+  ['La jirafa tiene un cuello muy ___.',['largo','larga','largos'],'Concuerda con «cuello»: masculino singular.'],
+  ['Las empanadas ___ son famosas.',['tucumanas','tucumano','tucumana'],'Concuerda con «empanadas»: femenino plural.'],
+  ['El tango es un baile ___.',['argentino','argentina','argentinos'],'Concuerda con «baile»: masculino singular.'],
+  ['Mis zapatillas nuevas son muy ___.',['cómodas','cómodo','cómoda'],'Concuerda con «zapatillas»: femenino plural.']]},
+ {k:'match',lv:2,q:'Uní cada lugar con su gentilicio.',wt:'Quien nace en {l} es {r}.',items:[['Mendoza','mendocino'],['San Juan','sanjuanino'],['Perú','peruano'],['Italia','italiano'],['Francia','francés'],['Neuquén','neuquino']]},
+ {k:'tf',lv:3,items:[
+  ['En «un perro peruano», «peruano» es gentilicio.',true,'Indica de dónde es el perro.'],
+  ['«Correr» es un adjetivo calificativo.',false,'Es un verbo: indica una acción.'],
+  ['El adjetivo concuerda en género y número con el sustantivo.',true,'Por ejemplo: «gato negro», «gatas negras».'],
+  ['En «la montaña nevada», «montaña» es el adjetivo.',false,'«nevada» es el adjetivo; «montaña» es el sustantivo.']]},
+ {k:'detect',lv:3,q:'Tocá los 5 adjetivos del texto.',what:'un adjetivo',text:'El *pequeño* zorro *patagónico* buscaba comida en el bosque *helado*. Tenía una cola *esponjosa* y unos ojos *brillantes*.'},
+ {k:'fix',lv:3,items:[
+  ['Lucas escribió: en «la remera azul», «azul» es gentilicio.',['«azul» es calificativo','«azul» es sustantivo','«azul» es verbo'],'«azul» indica una cualidad (el color), no un lugar de origen.'],
+  ['«Los chicos mendocina juegan en la plaza.»',['Los chicos mendocinos juegan en la plaza.','Los chicos mendocino juegan en la plaza.','Las chicos mendocinas juegan en la plaza.'],'El adjetivo concuerda con «chicos»: masculino plural.'],
+  ['Ana dijo: en «un alfajor cordobés», el gentilicio es «alfajor».',['El gentilicio es «cordobés»','El gentilicio es «un»','No hay gentilicio'],'«cordobés» indica el origen del alfajor.']]},
+ {k:'tag',t:'Desafío de la ficha',lv:4,q:'Elegí la clase de cada palabra marcada.',opts:['calificativo','gentilicio','sustantivo'],whyOpt:['indica una cualidad','indica el lugar de origen','nombra personas, animales o cosas'],text:'El equipo [santafesino|1] ganó un partido [emocionante|0]. Los jugadores [veloces|0] festejaron con sus [hinchas|2] y un cantante [uruguayo|1] cantó una canción [alegre|0].'}
+]},
+{id:'numerales',n:'Adjetivos numerales',b:'N',col:'#0d9488',c:'num',sub:'Cardinales, ordinales y partitivos',acts:[
+ {k:'mc',lv:1,items:[
+  ['En «tengo tres hermanos», «tres» es un numeral…',['cardinal','ordinal','partitivo'],'Indica una cantidad exacta.'],
+  ['En «vivo en el quinto piso», «quinto» es un numeral…',['ordinal','cardinal','partitivo'],'Indica un orden o posición.'],
+  ['En «compré medio kilo de pan», «medio» es un numeral…',['partitivo','cardinal','ordinal'],'Indica una parte de un todo.'],
+  ['¿Cuál es el ordinal que corresponde a 10?',['décimo','diez','diezavo','decena'],'El que llega en el lugar 10 es el décimo.']]},
+ {k:'sort',table:1,t:'Clasificar en tablas',lv:2,q:'Ubicá cada numeral en su columna.',cats:['Cardinal','Ordinal','Partitivo'],long:['numeral cardinal: indica cantidad','numeral ordinal: indica orden','numeral partitivo: indica una parte de un todo'],items:[['siete',0],['primero',1],['medio',2],['veinte',0],['segundo',1],['tercio',2],['cien',0],['tercero',1],['doceavo',2]]},
+ {k:'match',lv:2,q:'Uní cada número con su ordinal.',wt:'El ordinal de {l} es «{r}».',items:[['1','primero'],['3','tercero'],['5','quinto'],['8','octavo'],['9','noveno'],['20','vigésimo']]},
+ {k:'fill',lv:2,items:[
+  ['¡Llegué ___ en la carrera y gané la medalla de oro!',['primera','una','media'],'Indica el puesto: numeral ordinal.'],
+  ['De una pizza de cuatro porciones, comí la ___ parte.',['cuarta','cuatro','tercera'],'«cuarta parte» indica una división en cuatro: numeral partitivo.'],
+  ['En el aula hay ___ alumnos.',['veinticinco','vigésimo quinto','veinticincoavo'],'Indica cantidad: numeral cardinal.'],
+  ['Compré ___ docena de huevos.',['media','primera','doce'],'«media» indica la mitad: numeral partitivo.']]},
+ {k:'tf',lv:3,items:[
+  ['En «vivo en el séptimo piso», «séptimo» es ordinal.',true,'Indica la posición del piso.'],
+  ['En «comí la séptima parte del pastel», «séptima» es partitivo.',true,'Indica una parte de un todo.'],
+  ['«Doce» es un numeral ordinal.',false,'Es cardinal: indica una cantidad.'],
+  ['«Tercio» indica un orden.',false,'Es partitivo: una de tres partes iguales.']]},
+ {k:'odd',lv:3,items:[
+  [['dos','nueve','quince','segundo'],'segundo','«segundo» es ordinal; los demás son cardinales.'],
+  [['medio','tercio','doceavo','primero'],'primero','«primero» es ordinal; los demás son partitivos.'],
+  [['primero','tercero','sexto','seis'],'seis','«seis» es cardinal; los demás son ordinales.']]},
+ {k:'detect',lv:3,q:'Tocá los 6 numerales del texto.',what:'un adjetivo numeral',text:'La *tercera* semana de clases, *veinte* chicos de *cuarto* grado viajaron *dos* horas hasta el museo. Cada uno comió *medio* sándwich y el *primer* grupo entró enseguida.'},
+ {k:'tag',t:'Desafío de la ficha',lv:4,q:'Elegí la clase de cada numeral marcado.',opts:['cardinal','ordinal','partitivo'],whyOpt:['indica cantidad','indica orden','indica una parte de un todo'],text:'En la [primera|1] fecha del torneo, nuestro equipo hizo [tres|0] goles. El arquero atajó un penal en el [segundo|1] tiempo. Para festejar, los [once|0] jugadores compartieron [media|2] pizza y el entrenador comió un [tercio|2] de la otra mitad.'}
+]},
+{id:'verbos',n:'Verbos',b:'V',col:'#2563eb',c:'ver',sub:'Reconocer verbos y acciones en oraciones',acts:[
+ {k:'mc',lv:1,items:[
+  ['¿Cuál de estas palabras es un verbo?',['cantar','mesa','feliz','ellos'],'«cantar» expresa una acción.'],
+  ['Los verbos expresan…',['acciones, estados o procesos','nombres de cosas','cualidades','lugares de origen'],'Por ejemplo: correr (acción), estar (estado), crecer (proceso).'],
+  ['¿Cuál es un verbo en infinitivo?',['comer','comida','comedor','comilón'],'Los infinitivos terminan en -ar, -er o -ir.'],
+  ['¿Cuál NO es un verbo?',['ventana','abrir','miró','jugamos'],'«ventana» es un sustantivo.']]},
+ {k:'sort',lv:2,t:'Verbo u otra clase',cats:['Verbo','Sustantivo','Adjetivo'],long:['verbo: expresa una acción, estado o proceso','sustantivo: nombra personas, animales o cosas','adjetivo: indica una cualidad'],items:[['nadar',0],['pileta',1],['rápido',2],['escribir',0],['cuaderno',1],['contento',2],['bailan',0],['lluvia',1]]},
+ {k:'match',lv:2,q:'Uní cada verbo con su infinitivo.',wt:'«{l}» es una forma del verbo «{r}».',items:[['corrió','correr'],['cantamos','cantar'],['escribís','escribir'],['leyó','leer'],['juegan','jugar'],['vivo','vivir']]},
+ {k:'fill',lv:3,items:[
+  ['El arquero ___ la pelota con las dos manos.',['atajó','atajada','arquero'],'Falta la acción que hace el arquero.'],
+  ['Mañana nosotros ___ a la plaza.',['iremos','plaza','alegres'],'«iremos» es el verbo: la acción que vamos a hacer.'],
+  ['Los delfines ___ en el mar.',['nadan','nadador','azules'],'«nadan» expresa lo que hacen los delfines.'],
+  ['Mi abuela ___ empanadas los domingos.',['prepara','sabrosas','cocinera'],'«prepara» expresa la acción de la abuela.']]},
+ {k:'detect',lv:3,q:'Tocá los 5 verbos del texto.',what:'un verbo',text:'En el recreo, Lola *corre* por el patio mientras Tomás *salta* la soga. La seño *toca* el timbre y todos *vuelven* al aula. Después *leemos* un cuento de piratas.'},
+ {k:'odd',lv:3,items:[
+  [['saltar','correr','nadar','pelota'],'pelota','«pelota» es un sustantivo; los demás son verbos.'],
+  [['comimos','jugaron','bailo','feliz'],'feliz','«feliz» es un adjetivo; los demás son verbos.'],
+  [['escribir','leer','dibujar','escritorio'],'escritorio','«escritorio» es un sustantivo; los demás son verbos.']]},
+ {k:'tf',lv:3,items:[
+  ['En «El perro ladra fuerte», el verbo es «ladra».',true,'«ladra» expresa la acción del perro.'],
+  ['«Alegría» es un verbo porque expresa algo que sentimos.',false,'Es un sustantivo abstracto.'],
+  ['Una oración puede tener más de un verbo.',true,'Por ejemplo: «Lola corre y salta».'],
+  ['«Jugaremos» es una forma del verbo «jugar».',true,'Está conjugado en tiempo futuro.']]},
+ {k:'fix',lv:3,items:[
+  ['Martín dijo que en «Ana pedalea su bicicleta» el verbo es «bicicleta».',['El verbo es «pedalea»','El verbo es «Ana»','El verbo es «su»'],'«pedalea» es la acción; «bicicleta» es un sustantivo.'],
+  ['Sofi dijo que en «Los pájaros cantan felices» el verbo es «felices».',['El verbo es «cantan»','El verbo es «pájaros»','La oración no tiene verbo'],'«cantan» es la acción; «felices» es un adjetivo.'],
+  ['Joaco escribió: «correr» no es verbo porque no dice quién lo hace.',['Sí es verbo: está en infinitivo','Es un sustantivo','Es un adjetivo'],'El infinitivo es la forma básica del verbo.']]},
+ {k:'tag',t:'Desafío de la ficha',lv:4,q:'Elegí la clase de cada palabra marcada.',opts:['verbo','sustantivo','adjetivo'],whyOpt:['expresa una acción, estado o proceso','nombra personas, animales o cosas','indica una cualidad'],text:'El [gato|1] [dormía|0] en el sillón [viejo|2]. De repente, un ruido lo [despertó|0] y [saltó|0] por la [ventana|1] [abierta|2].'}
+]},
+{id:'articulos',n:'Artículos',b:'Ar',col:'#d97706',c:'art',sub:'Definidos e indefinidos',acts:[
+ {k:'mc',lv:1,items:[
+  ['¿Cuál es un artículo definido?',['la','un','unas','una'],'«la» presenta algo conocido.'],
+  ['¿Cuál es un artículo indefinido?',['unos','el','los','las'],'«unos» presenta algo no conocido o no mencionado.'],
+  ['Los artículos acompañan al…',['sustantivo','verbo','pronombre'],'Van delante del sustantivo: «el sol», «una casa».'],
+  ['En «una vaca pastaba en el campo», «una» es…',['artículo indefinido','artículo definido','sustantivo'],'«una» presenta a una vaca cualquiera.']]},
+ {k:'sort',table:1,t:'Clasificar en tablas',lv:2,q:'Ubicá cada artículo en su columna.',cats:['Definido','Indefinido'],long:['artículo definido','artículo indefinido'],items:[['el',0],['una',1],['los',0],['unos',1],['la',0],['un',1],['las',0],['unas',1]]},
+ {k:'fill',lv:2,q:'Elegí el artículo que concuerda con el sustantivo.',items:[
+  ['___ mariposas volaban sobre el jardín.',['Las','Los','La'],'«mariposas» es femenino plural.'],
+  ['Encontré ___ caracol en la huerta.',['un','una','unos'],'«caracol» es masculino singular.'],
+  ['___ árbol del patio es muy alto.',['El','La','Las'],'«árbol» es masculino singular.'],
+  ['Vimos ___ estrellas fugaces.',['unas','unos','un'],'«estrellas» es femenino plural.']]},
+ {k:'match',lv:2,q:'Uní cada artículo con su clasificación.',wt:'«{l}»: {r}.',items:[['el','definido, masculino singular'],['las','definido, femenino plural'],['una','indefinido, femenino singular'],['unos','indefinido, masculino plural'],['la','definido, femenino singular'],['un','indefinido, masculino singular']]},
+ {k:'tf',lv:3,items:[
+  ['«Unos» es un artículo definido.',false,'Es indefinido, masculino plural.'],
+  ['Usamos el artículo definido para algo conocido o ya mencionado.',true,'Por ejemplo: «Vi un perro. El perro era blanco».'],
+  ['En «la luna brilla», «la» es artículo femenino singular.',true,'Acompaña a «luna».'],
+  ['«Una» y «unas» son artículos indefinidos femeninos.',true,'Uno es singular y el otro plural.']]},
+ {k:'detect',lv:3,q:'Tocá los 6 artículos del texto.',what:'un artículo',text:'*Un* pirata encontró *unas* monedas en *la* playa. Guardó *las* monedas en *el* cofre y llamó a *los* marineros.'},
+ {k:'fix',lv:3,items:[
+  ['«Los jirafas comen hojas.»',['Las jirafas comen hojas.','La jirafas comen hojas.','Unos jirafas comen hojas.'],'«jirafas» es femenino plural: va «las».'],
+  ['«Ayer adopté unas perro.»',['Ayer adopté un perro.','Ayer adopté una perro.','Ayer adopté los perro.'],'«perro» es masculino singular: va «un».'],
+  ['Facu clasificó «unas» como artículo definido.',['Es indefinido femenino plural','Es definido masculino','Es un sustantivo'],'«unas» presenta algo no conocido.']]},
+ {k:'tag',t:'Desafío de la ficha',lv:4,q:'Elegí si cada artículo marcado es definido o indefinido.',opts:['definido','indefinido'],whyOpt:['presenta algo conocido o ya mencionado','presenta algo no conocido o no mencionado'],text:'[Una|1] tarde, [el|0] dragón Fermín encontró [unos|1] huevos en [la|0] cueva. Cuidó [los|0] huevos con [un|1] cariño enorme hasta que [las|0] crías nacieron.'}
+]},
+{id:'pronombres',n:'Pronombres personales',b:'P',col:'#7c3aed',c:'pro',sub:'Yo, tú, él, ella, nosotros, nosotras, ustedes, ellos, ellas',acts:[
+ {k:'mc',lv:1,items:[
+  ['¿Cuál es un pronombre personal?',['nosotras','casa','saltar','lindo'],'Reemplaza a un grupo de personas en el que estoy yo.'],
+  ['¿Qué pronombre usás para hablar de vos mismo?',['yo','él','ustedes'],'«yo» es primera persona singular.'],
+  ['¿Qué pronombre reemplaza a «Mía y Sol»?',['ellas','ellos','nosotros'],'Son dos chicas: «ellas».'],
+  ['¿Qué pronombre reemplaza a «Pedro y Lucía»?',['ellos','ellas','él'],'En un grupo mixto usamos «ellos».']]},
+ {k:'sort',table:1,t:'Clasificar en tablas',lv:2,q:'Ubicá cada pronombre en su columna.',cats:['Singular','Plural'],long:['pronombre singular: una sola persona','pronombre plural: varias personas'],items:[['yo',0],['nosotros',1],['tú',0],['ustedes',1],['él',0],['ellas',1],['ella',0],['nosotras',1]]},
+ {k:'match',lv:2,q:'Uní cada grupo con el pronombre que lo reemplaza.',wt:'«{l}» se reemplaza por «{r}».',items:[['Juan','él'],['la abuela','ella'],['Tomás y yo','nosotros'],['vos y tu hermano','ustedes'],['los gatos','ellos'],['las tortugas','ellas']]},
+ {k:'fill',lv:2,items:[
+  ['Mi hermana tiene ocho años. ___ juega al hockey.',['Ella','Él','Ellas'],'Reemplaza a «mi hermana».'],
+  ['Mariano y yo somos amigos. ___ vamos juntos a la escuela.',['Nosotros','Ellos','Ustedes'],'Incluye a quien habla: «nosotros».'],
+  ['Chicos, ¿___ trajeron los cuadernos?',['ustedes','ellos','nosotros'],'Se habla directamente a varios chicos: «ustedes».'],
+  ['Los bomberos llegaron rápido. ___ apagaron el fuego.',['Ellos','Ellas','Él'],'Reemplaza a «los bomberos».']]},
+ {k:'tf',lv:3,items:[
+  ['«Nosotras» es un pronombre de primera persona plural.',true,'Incluye a quien habla y a otras personas.'],
+  ['«Tú» se usa para hablar de alguien que no participa de la conversación.',false,'«Tú» nombra a la persona con quien hablamos.'],
+  ['Los pronombres personales sirven para no repetir sustantivos.',true,'Por ejemplo: «Ana canta. Ella canta muy bien».'],
+  ['«Ellas» puede reemplazar a «los perros».',false,'«Los perros» se reemplaza por «ellos».']]},
+ {k:'odd',lv:3,items:[
+  [['él','ella','ellos','el'],'el','«el» sin tilde es artículo; «él» con tilde es pronombre.'],
+  [['nosotros','ustedes','ellas','yo'],'yo','«yo» es singular; los demás son plurales.'],
+  [['ella','ellas','nosotras','ellos'],'ellos','«ellos» es masculino; los demás son femeninos.']]},
+ {k:'detect',lv:3,q:'Tocá los 5 pronombres personales del texto.',what:'un pronombre personal',text:'*Yo* tengo un perro llamado Coco y *ella* tiene una gata. Un día, *nosotras* llevamos a las mascotas al parque. ¿*Ustedes* saben qué pasó? ¡*Ellos* se hicieron amigos!'},
+ {k:'tag',t:'Desafío de la ficha',lv:4,q:'¿Qué pronombre reemplaza cada parte marcada?',opts:['yo','tú','él','ella','nosotros','ustedes','ellos','ellas'],wt:'«{w}» se reemplaza por «{a}».',text:'[El capitán|2] miró el mapa. [La cocinera|3] preparó la cena. [Los marineros|6] cantaron y [las sirenas|7] escucharon desde el agua. [Mi amigo y yo|4] queremos ser piratas.'}
+]},
+{id:'desafio',n:'Desafío final',b:'D',col:'#dc2626',c:null,sub:'Todas las clases de palabras juntas en un texto',acts:[
+ {k:'tag',t:'Desafío final: el campamento',lv:4,q:'Elegí la clase de cada palabra marcada.',opts:['sustantivo','adjetivo calificativo','adjetivo gentilicio','adjetivo numeral','verbo','artículo','pronombre personal'],oc:['sus','adj','adj','num','ver','art','pro'],whyOpt:['nombra personas, animales o cosas','indica una cualidad','indica el lugar de origen','indica cantidad, orden o parte','expresa una acción','acompaña al sustantivo','reemplaza a un sustantivo'],text:'[La|5] [primera|3] noche del campamento, [nosotros|6] armamos [una|5] carpa [enorme|1] junto al río. [Un|5] guía [sanjuanino|2] nos [contó|4] historias de [estrellas|0]. [Él|6] [conocía|4] [tres|3] constelaciones.'},
+ {k:'mc',t:'Desafío final: el mapa del tesoro',lv:4,q:'Leé el texto y respondé.',ctx:'Mateo y Julieta encontraron un mapa viejo en la biblioteca. Ellos siguieron las pistas durante dos días. En la cuarta pista había un cofre dorado lleno de monedas peruanas.',items:[
+  ['¿Qué clase de palabra es «Ellos»?',['pronombre personal','artículo','sustantivo'],'Reemplaza a «Mateo y Julieta».','pro'],
+  ['«biblioteca» es un sustantivo…',['común y concreto','propio','abstracto'],'Nombra cualquier biblioteca y se puede ver.','sus'],
+  ['«cuarta» es un numeral…',['ordinal','cardinal','partitivo'],'Indica el orden de la pista.','num'],
+  ['«dos» es un numeral…',['cardinal','ordinal','partitivo'],'Indica la cantidad de días.','num'],
+  ['«peruanas» es un adjetivo…',['gentilicio','calificativo','numeral'],'Indica el origen de las monedas.','adj'],
+  ['¿Cuál de estas palabras del texto es un verbo?',['siguieron','pistas','dorado'],'Expresa una acción de los chicos.','ver'],
+  ['En «un mapa», «un» es un artículo…',['indefinido','definido'],'Presenta un mapa cualquiera, no conocido.','art']]},
+ {k:'sort',table:1,t:'Desafío final: gran clasificación',lv:4,q:'Ubicá cada palabra en la columna de su clase.',cats:['Sustantivo','Adjetivo','Verbo','Artículo','Pronombre'],cc:['sus','adj','ver','art','pro'],long:['sustantivo','adjetivo','verbo','artículo','pronombre personal'],items:[['nosotras',4],['saltamos',2],['montaña',0],['las',3],['divertido',1],['un',3],['ustedes',4],['jugar',2],['alegría',0],['chileno',1]]}
+]}
+];
+
+/* ================= UTILIDADES ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PC=['#ea580c','#2563eb','#db2777','#0d9488','#7c3aed','#d97706'];
+const fmt1=n=>Number(n).toLocaleString('es-AR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+function hs(s){let h=1779033703;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}return h>>>0}
+function shuf(a,seed){let t=hs(seed);const r=()=>{t+=0x6D2B79F5;let x=Math.imul(t^t>>>15,1|t);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296};const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+function toks(text){return text.split(/\s+/).map(w=>{const m=w.match(/^([¿¡«"(]*)(.*?)([.,;:!?»")]*)$/);const core=m[2];const t=core.length>2&&core[0]==='*'&&core[core.length-1]==='*';return{pre:m[1],w:t?core.slice(1,-1):core,post:m[3],t}})}
+function tags(text){const out=[],re=/\[([^\]|]+)\|(\d+)\]/g;let last=0,m;while((m=re.exec(text))){out.push({s:text.slice(last,m.index)});out.push({w:m[1],o:+m[2]});last=re.lastIndex}out.push({s:text.slice(last)});return out}
+F.forEach(f=>f.acts.forEach(a=>{if(a.k==='detect')a._tk=toks(a.text);if(a.k==='tag')a._tg=tags(a.text).filter(x=>x.w!==undefined||x.s)}));
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2800)}
+function modal(h){$('#mbox').innerHTML=h;$('#modal').classList.add('on');const i=$('#mbox input');if(i)setTimeout(()=>i.focus(),50)}
+function closeModal(){$('#modal').classList.remove('on')}
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)}
+function confetti(n){if(RM)return;const c=document.createElement('canvas');c.className='cf';document.body.appendChild(c);const x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight;const cols=['#ffc531','#ea580c','#2563eb','#db2777','#0d9488','#7c3aed'];const P=Array.from({length:n},()=>({x:W/2+(Math.random()-.5)*W*.4,y:H*.4,vx:(Math.random()-.5)*16,vy:-Math.random()*15-4,r:Math.random()*7+5,c:cols[Math.floor(Math.random()*6)],a:Math.random()*6}));let t=0;(function f(){x.clearRect(0,0,W,H);P.forEach(p=>{p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.a+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);x.restore()});if(++t<160)requestAnimationFrame(f);else c.remove()})()}
+
+/* ================= ESTADO ================= */
+let S=null,SEL=null,SELM=null,CUR=null,DIV=null,LOCK=null,DL=null,DB=null,UID=null,ALL=[],D=null;
+const cl=window.claude;
+if(cl&&cl.use){cl.use('downloads').then(x=>{DL=x}).catch(()=>{});Promise.all([cl.use('db'),cl.use('user')]).then(async([d,u])=>{DB=d;if(u){try{UID=await u.id()}catch(e){}}}).catch(()=>{})}
+
+const modeName=m=>m==='completa'?'Misión completa (todas las fichas)':(()=>{const i=F.findIndex(f=>f.id===m);return 'Ficha '+(i+1)+': '+F[i].n})();
+const FL=()=>S.st.mode==='completa'?F.map((_,i)=>i):[F.findIndex(f=>f.id===S.st.mode)];
+const aid=(fi,ai)=>fi+'.'+ai;
+function need(a){if(a.k==='detect')return 1;if(a.k==='tag')return a._tg.filter(x=>x.w!==undefined).length;return a.items.length}
+function done(fi,ai){const a=F[fi].acts[ai],id=aid(fi,ai);if(a.k==='detect')return(S.ans[id+'.d']||[]).length?1:0;let n=0;for(let i=0;i<need(a);i++)if(S.ans[id+'.'+i]!==undefined)n++;return n}
+function cnt(){let d=0,n=0;FL().forEach(fi=>F[fi].acts.forEach((a,ai)=>{n+=need(a);d+=done(fi,ai)}));return[d,n]}
+function save(){if(S)LS.set('mg2:prog:'+S.sk,{st:S.st,ans:S.ans,cur:S.cur})}
+const recs=()=>LS.get('mg2:recs',[]);
+
+/* ================= CORRECCIÓN ================= */
+function grade(fi,ai){
+ const f=F[fi],a=f.acts[ai],id=aid(fi,ai),c0=a.c||f.c,A=S.ans,rows=[];let pen=0;
+ const g=i=>A[id+'.'+i];
+ if(a.k==='mc'||a.k==='fill'||a.k==='fix')a.items.forEach((it,i)=>rows.push({p:it[0],g:g(i)??'—',k:it[1][0],ok:g(i)===it[1][0],why:it[2],c:it[3]||c0}));
+ else if(a.k==='tf')a.items.forEach((it,i)=>{const L={V:'Verdadero',F:'Falso'},k=it[1]?'V':'F';rows.push({p:it[0],g:L[g(i)]||'—',k:L[k],ok:g(i)===k,why:it[2],c:c0})});
+ else if(a.k==='odd')a.items.forEach((it,i)=>rows.push({p:'Grupo: '+it[0].join(', '),g:g(i)??'—',k:it[1],ok:g(i)===it[1],why:it[2],c:c0}));
+ else if(a.k==='sort')a.items.forEach((it,i)=>rows.push({p:it[0],g:g(i)!==undefined?a.cats[g(i)]:'—',k:a.cats[it[1]],ok:g(i)===it[1],why:a.long?'«'+it[0]+'»: '+a.long[it[1]]+'.':'',c:a.cc?a.cc[it[1]]:c0}));
+ else if(a.k==='match')a.items.forEach((it,i)=>rows.push({p:it[0],g:g(i)??'—',k:it[1],ok:g(i)===it[1],why:(a.wt||'«{l}» → «{r}».').replace('{l}',it[0]).replace('{r}',it[1]),c:c0}));
+ else if(a.k==='tag'){let i=0;a._tg.forEach(x=>{if(x.w===undefined)return;const k=a.opts[x.o],v=g(i);rows.push({p:x.w,g:v??'—',k,ok:v===k,why:a.whyOpt?'«'+x.w+'» es '+k+': '+a.whyOpt[x.o]+'.':(a.wt||'').replace('{w}',x.w).replace('{a}',k),c:a.oc?a.oc[x.o]:c0});i++})}
+ else if(a.k==='detect'){const sel=A[id+'.d']||[];a._tk.forEach((t,j)=>{if(t.t)rows.push({p:t.w,g:sel.includes(j)?'La marcó':'No la marcó',k:'Marcarla',ok:sel.includes(j),why:'«'+t.w+'» es '+a.what+'.',c:c0})});const wr=sel.filter(j=>!a._tk[j].t);pen=wr.length;if(pen)rows.push({p:'Palabras marcadas de más',g:wr.map(j=>a._tk[j].w).join(', '),k:'No marcarlas',ok:false,why:'Cada palabra marcada por error resta un punto.',c:c0,cnt:false})}
+ const okc=rows.filter(r=>r.ok).length,tot=rows.filter(r=>r.cnt!==false).length;
+ return{rows,okc,pen,c0,tot,pts:Math.max(0,okc-pen)};
+}
+function evaluate(){
+ const cont={},det=[];let P=0,T=0;
+ FL().forEach(fi=>{const f=F[fi],grp={f:'Ficha '+(fi+1)+': '+f.n,acts:[]};f.acts.forEach((a,ai)=>{const R=grade(fi,ai);P+=R.pts;T+=R.tot;R.rows.forEach(x=>{if(x.cnt===false)return;const c=cont[x.c]||(cont[x.c]={o:0,t:0});c.t++;if(x.ok)c.o++});if(R.pen)cont[R.c0].o-=Math.min(R.pen,R.okc);grp.acts.push({t:(ai+1)+'. '+(a.t||KN[a.k]),rows:R.rows})});det.push(grp)});
+ const now=new Date(),st=S.st;
+ return{id:'r'+now.getTime().toString(36)+Math.random().toString(36).slice(2,6),nom:st.nom,ape:st.ape,div:st.div,fecha:now.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'}),iso:now.toISOString(),act:modeName(st.mode),pts:P,tot:T,pct:Math.round(P/T*1000)/10,nota:Math.max(1,Math.round(P/T*100)/10),cont,det};
+}
+const msg=n=>n>=9?['¡Excelente trabajo!','Dominás muy bien estos contenidos.']:n>=7?['¡Muy bien!','Seguís avanzando y aprendiendo.']:n>=5?['¡Buen trabajo!','Hay algunos contenidos que necesitás seguir practicando.']:['¡A seguir practicando!','Podés volver a intentarlo.'];
+const resLbl=c=>{const p=c.o/c.t;return p>=.7?['Logrado','p1']:p>=.5?['En proceso','p2']:['A reforzar','p3']};
+
+/* ================= INGRESO ================= */
+function renderLogin(){
+ const h=location.hash.slice(1);LOCK=(h==='completa'||F.some(f=>f.id===h))?h:null;
+ $('#modeBox').innerHTML=LOCK?'<div class="locked">'+esc(modeName(LOCK))+'</div>':'<select id="iMode">'+['completa',...F.map(f=>f.id)].map(m=>'<option value="'+m+'">'+esc(modeName(m))+'</option>').join('')+'</select>';
+ const last=LS.get('mg2:last',null),p=last&&LS.get('mg2:prog:'+last,null),lr=LS.get('mg2:lastrec',null);
+ $('#resume').innerHTML=(p&&p.st?'<button type="button" class="btn ghost wide" data-go="resume">Continuar como '+esc(p.st.nom+' '+p.st.ape)+'</button>':'')+(lr&&recs().some(r=>r.id===lr)?'<button type="button" class="link" data-go="lastRes">Ver mi último resultado</button>':'');
+ document.querySelectorAll('[data-div]').forEach(b=>b.classList.toggle('sel',b.dataset.div===DIV));
+}
+function begin(st){
+ const sk=[norm(st.ape),norm(st.nom),st.div,st.mode].join('|'),p=LS.get('mg2:prog:'+sk,null);
+ S={st,sk,ans:p?p.ans:{},cur:p?p.cur:null};LS.set('mg2:last',sk);save();
+ if(p&&Object.keys(p.ans).length)toast('¡Seguimos donde quedaste!');
+ renderMap();show('s-map');
+}
+$('#fLogin').addEventListener('submit',e=>{e.preventDefault();
+ const nom=$('#iNom').value.trim().replace(/\s+/g,' '),ape=$('#iApe').value.trim().replace(/\s+/g,' ');
+ if(!nom||!ape){toast('Escribí tu nombre y tu apellido.');return}
+ if(!DIV){toast('Elegí tu división: 4.º A o 4.º B.');return}
+ begin({nom,ape,div:DIV,mode:LOCK||$('#iMode').value});
+});
+
+/* ================= MAPA ================= */
+function topBar(){const[d,n]=cnt();return '<div class="top"><div class="wrap"><div class="toprow"><div class="who"><svg viewBox="0 0 200 200" aria-hidden="true"><use href="#lexi"/></svg><div><h2>¡Hola, '+esc(S.st.nom)+'!</h2><span class="mini w">4.º '+esc(S.st.div)+' · '+esc(modeName(S.st.mode))+'</span></div></div><button class="btn ghost sm" data-go="saveExit">Guardar y salir</button></div><span class="bar lite"><i style="width:'+(d/n*100)+'%"></i></span><span class="mini w">'+d+' de '+n+' respuestas</span></div></div>'}
+function renderMap(){
+ const[d,n]=cnt(),all=d===n;
+ $('#mapHead').innerHTML=topBar();
+ $('#mapBody').innerHTML='<h2 class="h2">Elegí una ficha</h2><div class="grid">'+FL().map(fi=>{const f=F[fi];let fd=0,fn=0;f.acts.forEach((a,ai)=>{fn+=need(a);fd+=done(fi,ai)});return '<button class="fc" style="--c:'+f.col+'" data-go="open" data-fi="'+fi+'"><span class="badge">'+f.b+'</span><span><b>Ficha '+(fi+1)+'</b><span class="fct">'+esc(f.n)+'</span></span><span class="sub">'+esc(f.sub)+'</span><span class="bar"><i style="width:'+(fd/fn*100)+'%"></i></span><span class="mini">'+(fd===fn?'¡Completa!':fd+' de '+fn+' respuestas')+' · '+f.acts.length+' actividades</span></button>'}).join('')+'</div><div class="final"><button class="btn red '+(all?'':'off')+'" style="min-height:62px;font-size:22px;padding-inline:34px" data-go="finalize">FINALIZAR Y ENTREGAR</button><p class="mini">'+(all?'¡Respondiste todo! Ya podés entregar.':'Te faltan '+(n-d)+' respuestas para poder entregar.')+' Tus respuestas se guardan solas en este dispositivo.</p></div>';
+}
+function openFicha(fi){const acts=F[fi].acts;let ai=acts.findIndex((a,i)=>done(fi,i)<need(a));if(ai<0)ai=0;S.cur={fi,ai};SEL=SELM=null;save();renderAct();show('s-act')}
+function nextFicha(fi){const L=FL(),i=L.indexOf(fi);return i>=0&&i<L.length-1?L[i+1]:null}
+
+/* ================= ACTIVIDAD ================= */
+function rBody(fi,ai){
+ const a=F[fi].acts[ai],id=aid(fi,ai),A=S.ans,g=i=>A[id+'.'+i];
+ const btn=(key,v,lbl,sel)=>'<button class="opt'+(sel?' sel':'')+'" data-set="'+key+'" data-v="'+esc(v)+'">'+esc(lbl)+'</button>';
+ const head=(i,q)=>'<p class="iq"><span class="num">'+(i+1)+'</span>'+q+'</p>';
+ if(a.k==='mc'||a.k==='fill'||a.k==='fix')return(a.ctx?'<div class="ctx">'+esc(a.ctx)+'</div>':'')+a.items.map((it,i)=>{const v=g(i);const q=a.k==='fill'?esc(it[0]).replace('___','<span class="blank">'+(v?esc(v):'&nbsp;')+'</span>'):(a.k==='fix'?'<span class="flag">Error</span> ':'')+esc(it[0]);return '<div class="item">'+head(i,q)+(a.k==='fix'?'<p class="mini" style="margin:6px 0 0">Elegí la corrección:</p>':'')+'<div class="opts">'+shuf(it[1],id+'.'+i).map(o=>btn(id+'.'+i,o,o,v===o)).join('')+'</div></div>'}).join('');
+ if(a.k==='tf')return a.items.map((it,i)=>'<div class="item">'+head(i,esc(it[0]))+'<div class="opts">'+btn(id+'.'+i,'V','Verdadero',g(i)==='V')+btn(id+'.'+i,'F','Falso',g(i)==='F')+'</div></div>').join('');
+ if(a.k==='odd')return a.items.map((it,i)=>'<div class="item">'+head(i,'Grupo '+(i+1))+'<div class="opts">'+shuf(it[0],id+'.'+i).map(o=>btn(id+'.'+i,o,o,g(i)===o)).join('')+'</div></div>').join('');
+ if(a.k==='sort'){const ord=shuf(a.items.map((_,i)=>i),id);const chip=i=>'<button class="chip'+(SEL&&SEL.id===id&&SEL.i===i?' sel':'')+'" data-chip="'+i+'" data-a="'+id+'">'+esc(a.items[i][0])+'</button>';const bank=ord.filter(i=>g(i)===undefined);
+  return '<div class="bank" data-bin="-1" data-a="'+id+'">'+(bank.length?bank.map(chip).join(''):'<span class="mini">¡Ubicaste todas las palabras! Podés moverlas si querés cambiar.</span>')+'</div><div class="bins'+(a.table?' tbl':'')+'">'+a.cats.map((c,b)=>'<div class="bin" data-bin="'+b+'" data-a="'+id+'"><h4>'+esc(c)+'</h4>'+ord.filter(i=>g(i)===b).map(chip).join('')+'</div>').join('')+'</div>'}
+ if(a.k==='match'){const R=shuf([...new Set(a.items.map(x=>x[1]))],id+'r');
+  return '<div class="mt" data-mt="'+id+'"><svg aria-hidden="true"></svg><div class="col">'+a.items.map((it,i)=>'<button class="ml'+(SELM===i?' sel':'')+(g(i)!==undefined?' on':'')+'" style="--pc:'+PC[i%6]+'" data-ml="'+i+'">'+esc(it[0])+'</button>').join('')+'</div><div class="col">'+R.map(r=>'<button class="mr" data-mr="'+esc(r)+'" data-a="'+id+'">'+esc(r)+'</button>').join('')+'</div></div>'}
+ if(a.k==='detect'){const sel=A[id+'.d']||[];return '<div class="txt">'+a._tk.map((t,j)=>esc(t.pre)+'<button class="tok'+(sel.includes(j)?' sel':'')+'" data-tok="'+j+'" data-a="'+id+'">'+esc(t.w)+'</button>'+esc(t.post)).join(' ')+'</div><p class="mini">Marcaste '+sel.length+' palabra'+(sel.length===1?'':'s')+'. Tocá de nuevo una palabra para desmarcarla.</p>'}
+ if(a.k==='tag'){let i=0;return '<div class="txt tagtxt">'+a._tg.map(x=>{if(x.w===undefined)return esc(x.s);const k=i++,v=g(k);return '<span class="tagw">'+esc(x.w)+'</span><select class="tg" data-set="'+id+'.'+k+'" aria-label="Clase de '+esc(x.w)+'"><option value="">elegí…</option>'+a.opts.map(o=>'<option'+(v===o?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>'}).join('')+'</div>'}
+ return '';
+}
+function renderAct(){
+ const{fi,ai}=S.cur,f=F[fi],a=f.acts[ai],[d,n]=cnt();
+ $('#s-act').style.setProperty('--c',f.col);
+ $('#actHead').innerHTML='<div class="ah"><div class="wrap"><div class="ahrow"><button class="btn ghost sm" data-go="map">← Mapa</button><div class="aht"><span class="badge sm">'+f.b+'</span><div><h2>'+esc(f.n)+'</h2><span class="mini w">Actividad '+(ai+1)+' de '+f.acts.length+'</span></div></div></div><div class="steps">'+f.acts.map((x,i)=>'<button class="step'+(i===ai?' cur':'')+(done(fi,i)===need(x)?' ok':'')+'" data-go="step" data-ai="'+i+'" aria-label="Actividad '+(i+1)+'">'+(i+1)+'</button>').join('')+'</div><span class="bar lite"><i style="width:'+(d/n*100)+'%"></i></span><span class="mini w">'+d+' de '+n+' respuestas en total</span></div></div>';
+ $('#actTop').innerHTML='<span class="lv">'+LV[a.lv]+'</span><h3 class="at">'+esc(a.t||KN[a.k])+'</h3><p class="q">'+esc(a.q||DQ[a.k])+'</p>';
+ $('#actBody').innerHTML=rBody(fi,ai);
+ const nf=nextFicha(fi);
+ $('#actNav').innerHTML=(ai>0?'<button class="btn ghost" data-go="prev">← Anterior</button>':'<span></span>')+(ai<f.acts.length-1?'<button class="btn" data-go="next">Siguiente →</button>':nf!=null?'<button class="btn" data-go="open" data-fi="'+nf+'">Ficha siguiente →</button>':'<button class="btn" data-go="map">Volver al mapa</button>');
+ requestAnimationFrame(drawLines);
+}
+function drawLines(){
+ const m=document.querySelector('#s-act.on [data-mt]');if(!m)return;
+ const svg=m.querySelector('svg'),R=m.getBoundingClientRect(),[fi,ai]=m.dataset.mt.split('.').map(Number),a=F[fi].acts[ai];let p='';
+ const rs=[...m.querySelectorAll('[data-mr]')];
+ a.items.forEach((it,i)=>{const v=S.ans[m.dataset.mt+'.'+i];if(v===undefined)return;const L=m.querySelector('[data-ml="'+i+'"]'),T=rs.find(x=>x.dataset.mr===v);if(!L||!T)return;const A=L.getBoundingClientRect(),B=T.getBoundingClientRect();const x1=A.right-R.left,y1=A.top+A.height/2-R.top,x2=B.left-R.left,y2=B.top+B.height/2-R.top,mx=(x1+x2)/2;p+='<path d="M'+x1+' '+y1+'C'+mx+' '+y1+' '+mx+' '+y2+' '+x2+' '+y2+'" stroke="'+PC[i%6]+'" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="'+x1+'" cy="'+y1+'" r="7" fill="'+PC[i%6]+'"/><circle cx="'+x2+'" cy="'+y2+'" r="7" fill="'+PC[i%6]+'"/>'});
+ svg.setAttribute('viewBox','0 0 '+R.width+' '+R.height);svg.innerHTML=p;
+}
+const roLines=new ResizeObserver(()=>drawLines());roLines.observe($('#actBody'));
+
+function setAns(key,v){
+ const{fi,ai}=S.cur,a=F[fi].acts[ai],was=done(fi,ai)===need(a);
+ if(v===undefined||v==='')delete S.ans[key];else S.ans[key]=v;
+ save();renderAct();
+ if(!was&&done(fi,ai)===need(a)){toast('¡Actividad completa! Muy bien.');confetti(70)}
+}
+function place(id,i,b){SEL=null;setAns(id+'.'+i,b<0?undefined:b)}
+
+/* arrastrar y soltar (mouse, dedo y lápiz) */
+function clearHot(){document.querySelectorAll('.bin.hot,.bank.hot').forEach(x=>x.classList.remove('hot'))}
+document.addEventListener('pointerdown',e=>{const c=e.target.closest('.chip');if(!c||e.button>0)return;D={c,x:e.clientX,y:e.clientY,drag:false,g:null}});
+addEventListener('pointermove',e=>{if(!D)return;if(!D.drag&&Math.hypot(e.clientX-D.x,e.clientY-D.y)>8){D.drag=true;D.g=D.c.cloneNode(true);D.g.classList.add("dragg");document.body.appendChild(D.g);D.c.style.opacity=.35}if(D.drag){e.preventDefault();D.g.style.left=e.clientX+'px';D.g.style.top=e.clientY+'px';clearHot();const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-bin]');if(b)b.classList.add('hot')}},{passive:false});
+addEventListener('pointerup',e=>{if(!D)return;const d=D;D=null;const i=+d.c.dataset.chip,id=d.c.dataset.a;
+ if(d.drag){d.g.remove();d.c.style.opacity='';const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-bin]');clearHot();setTimeout(()=>{if(b&&b.dataset.a===id)place(id,i,+b.dataset.bin)},0)}
+ else setTimeout(()=>{SEL=(SEL&&SEL.id===id&&SEL.i===i)?null:{id,i};renderAct()},0)});
+addEventListener('pointercancel',()=>{if(D){if(D.g)D.g.remove();D.c.style.opacity='';D=null;clearHot()}});
+
+/* ================= RESULTADOS ================= */
+function renderRes(r,rv){
+ const[m1,m2]=msg(r.nota);
+ const rows=CK.filter(k=>r.cont[k]&&r.cont[k].t).map(k=>{const c=r.cont[k],[l,cl2]=resLbl(c);return '<tr><td>'+esc(CN[k])+'</td><td class="n">'+c.o+'</td><td class="n">'+(c.t-c.o)+'</td><td><span class="pill '+cl2+'">'+l+'</span></td></tr>'}).join('');
+ $('#resBody').innerHTML='<div class="resband"><div class="wrap resin"><div class="medal"><span>Nota</span><b>'+fmt1(r.nota)+'</b><small>de 10</small></div><div><h1>'+m1+'</h1><p style="font-size:20px">'+m2+'</p><p class="w" style="font-weight:800">'+esc(r.nom+' '+r.ape)+' · 4.º '+esc(r.div)+' · '+esc(r.fecha)+'</p><p class="mini w">'+esc(r.act)+'</p></div><svg class="resmas bob" viewBox="0 0 200 200" aria-hidden="true"><use href="#lexi"/></svg></div></div>'+
+ '<div class="wrap"><div class="tiles"><div class="tile"><span class="mini">Puntaje obtenido</span><b>'+r.pts+'</b></div><div class="tile"><span class="mini">Puntaje total</span><b>'+r.tot+'</b></div><div class="tile"><span class="mini">Porcentaje</span><b>'+fmt1(r.pct)+' %</b></div><div class="tile"><span class="mini">Correctas</span><b style="color:var(--ok)">'+r.pts+'</b></div><div class="tile"><span class="mini">Incorrectas</span><b style="color:var(--bad)">'+(r.tot-r.pts)+'</b></div></div>'+
+ '<div class="card"><h3 style="font-size:26px;margin-bottom:8px">Desglose por contenido</h3><table class="stack"><thead><tr><th>Contenido</th><th style="text-align:right">Correctas</th><th style="text-align:right">Incorrectas</th><th>Resultado</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+ '<div class="acts"><button class="btn" data-go="pdf">Descargar informe PDF</button>'+(rv?'':'<button class="btn ghost" data-go="review">Ver la corrección</button>')+'<button class="btn ghost" data-go="newEval">Salir</button></div>'+
+ (rv?'<div class="card rv" id="rv"><h3 style="font-size:26px">Corrección</h3>'+r.det.map(gp=>'<h4>'+esc(gp.f)+'</h4>'+gp.acts.map(a=>'<h5>'+esc(a.t)+'</h5>'+a.rows.map(x=>'<div class="row '+(x.ok?'y':'n')+'"><span class="mk">'+(x.ok?'✓':'✗')+'</span><div><b>'+esc(x.p)+'</b><div class="mini">Tu respuesta: '+esc(x.g)+(x.ok?'':' · Correcta: <b>'+esc(x.k)+'</b>')+'</div>'+(x.why?'<div class="why">'+esc(x.why)+'</div>':'')+'</div></div>').join('')).join('')).join('')+'</div>':'')+'</div>';
+}
+
+/* ================= DESCARGAS ================= */
+async function saveFile(name,data){
+ if(!DL){toast('La descarga no está disponible en esta vista. Abrí la página desde su enlace de Claude.');return}
+ try{await DL.save({filename:name,data});toast('¡Listo! Archivo descargado.')}
+ catch(e){const c=e&&e.code;toast(c==='declined'?'Descarga cancelada.':c==='rate_limited'?'Esperá un momento y volvé a intentar.':c==='host_unavailable'?'Esta app no puede guardar archivos. Abrí la página en un navegador.':'No se pudo descargar el archivo.')}
+}
+const cleanName=s=>norm(s).replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join('');
+const fileName=r=>cleanName(r.ape)+'_'+cleanName(r.nom)+'_4'+r.div+'_Evaluacion_Lengua_'+r.fecha.replace(/\//g,'-')+'.pdf';
+function makePDF(r){
+ const J=window.jspdf&&window.jspdf.jsPDF;if(!J){toast('No se pudo cargar el generador de PDF. Revisá la conexión y recargá.');return}
+ const d=new J({unit:'mm',format:'a4'}),blue=[37,99,235];
+ d.setFillColor(...blue);d.rect(0,0,210,30,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(17);d.text('INFORME DE EVALUACIÓN – LENGUA',14,14);d.setFont('helvetica','normal');d.setFontSize(10);d.text('Misión Gramática · Clases de palabras · 4.º grado',14,22);
+ d.setTextColor(30);
+ d.autoTable({startY:38,margin:{left:14,right:68},theme:'plain',styles:{fontSize:10.5,cellPadding:1.4,textColor:30},columnStyles:{0:{fontStyle:'bold',cellWidth:46}},body:[['Alumno/a',r.ape+', '+r.nom],['Grado y división','4.º '+r.div],['Fecha',r.fecha],['Actividad',r.act],['Puntaje obtenido',String(r.pts)],['Puntaje total',String(r.tot)],['Porcentaje de aciertos',fmt1(r.pct)+' %'],['Respuestas correctas',String(r.pts)],['Respuestas incorrectas',String(r.tot-r.pts)]]});
+ d.setDrawColor(...blue);d.setLineWidth(.8);d.roundedRect(148,40,48,46,4,4,'S');d.setFontSize(9);d.text('NOTA FINAL (1 a 10)',172,47,{align:'center'});d.setFont('helvetica','bold');d.setFontSize(32);d.text(fmt1(r.nota),172,67,{align:'center'});d.setFont('helvetica','normal');d.setFontSize(9);d.text(d.splitTextToSize(msg(r.nota)[0],42),172,76,{align:'center'});
+ let y=d.lastAutoTable.finalY+8;d.setFont('helvetica','bold');d.setFontSize(12);d.text('Detalle por contenido',14,y);
+ d.autoTable({startY:y+3,head:[['Contenido','Respuestas correctas','Respuestas incorrectas','Resultado']],body:CK.map(k=>{const c=r.cont&&r.cont[k];return c&&c.t?[CN[k],c.o,c.t-c.o,resLbl(c)[0]]:[CN[k],'—','—','No evaluado']}),headStyles:{fillColor:blue},styles:{fontSize:10},columnStyles:{1:{halign:'center'},2:{halign:'center'}}});
+ y=d.lastAutoTable.finalY+8;if(y>260){d.addPage();y=20}d.setFont('helvetica','bold');d.setFontSize(12);d.text('Detalle de actividades',14,y);
+ const body=[];(r.det||[]).forEach(g=>{body.push([{content:g.f,colSpan:5,styles:{fillColor:[226,234,255],fontStyle:'bold'}}]);g.acts.forEach(a=>a.rows.forEach((x,j)=>body.push([j?'':a.t,x.p,x.g,x.ok?'':x.k,x.ok?'Correcta':(x.cnt===false?'Descuento':'Incorrecta')])))});
+ if(!body.length)body.push([{content:'El detalle de respuestas no está disponible para este registro.',colSpan:5}]);
+ d.autoTable({startY:y+3,head:[['Actividad','Consigna / palabra','Respuesta del alumno','Respuesta correcta','Resultado']],body,headStyles:{fillColor:blue},styles:{fontSize:8.5,cellPadding:1.5,overflow:'linebreak'},columnStyles:{0:{cellWidth:34},1:{cellWidth:58},2:{cellWidth:34},3:{cellWidth:34},4:{cellWidth:22}},didParseCell:h=>{if(h.section==='body'&&h.column.index===4){const v=h.cell.raw;if(v==='Correcta')h.cell.styles.textColor=[22,128,61];else if(v==='Incorrecta'||v==='Descuento')h.cell.styles.textColor=[200,30,30]}}});
+ y=d.lastAutoTable.finalY+22;if(y>275){d.addPage();y=40}d.setDrawColor(120);d.setLineWidth(.3);d.line(14,y,84,y);d.line(120,y,196,y);d.setFontSize(9);d.setTextColor(80);d.text('Firma del docente',14,y+5);d.text('Observaciones',120,y+5);
+ const np=d.getNumberOfPages();for(let i=1;i<=np;i++){d.setPage(i);d.setFontSize(8);d.setTextColor(120);d.text(r.ape+', '+r.nom+' · 4.º '+r.div+' · '+r.fecha+' · Página '+i+' de '+np,105,290,{align:'center'})}
+ saveFile(fileName(r),d.output('blob'));
+}
+
+/* ================= REGISTRO Y DOCENTE ================= */
+function storeRec(r){const a=recs();a.push(r);if(!LS.set('mg2:recs',a)){a[a.length-1]=Object.assign({},r,{det:[]});LS.set('mg2:recs',a)}}
+async function cloudPush(r){if(!DB||!UID)return;try{const p=DB.doc('entregas/'+UID);await p.set({ultimo:r.iso,alumno:r.ape+', '+r.nom});await p.collection('r').doc(r.id).set(JSON.parse(JSON.stringify(r)))}catch(e){}}
+async function renderDoc(){
+ ALL=recs();
+ $('#docBody').innerHTML='<div class="dochead"><div><h2 style="font-size:34px">Panel docente</h2><p class="mini" style="margin:4px 0 0">Resultados entregados. Solo visible con PIN.</p></div><div class="acts"><button class="btn" data-go="csv">Exportar CSV (Excel)</button><button class="btn ghost" data-go="chpin">Cambiar PIN</button><button class="btn ghost" data-go="docExit">Salir</button></div></div><div class="filters"><select id="fDiv" aria-label="División"><option value="">Todas las divisiones</option><option value="A">4.º A</option><option value="B">4.º B</option></select><input id="fQ" placeholder="Buscar por nombre o apellido" aria-label="Buscar"></div><div id="docSum"></div><div class="card" id="docTbl"></div><div class="card"><h3 style="font-size:22px">Asignar una ficha</h3><p class="mini">Agregá al final del enlace de la página el código de la ficha. Así los alumnos entran directo a esa actividad:</p><p>'+['completa',...F.map(f=>f.id)].map(m=>'<code>#'+m+'</code> '+esc(modeName(m))).join('<br>')+'</p><p class="mini">Cada alumno descarga su informe PDF al terminar. Este panel muestra las entregas hechas en este dispositivo'+(DB?' y las guardadas en la nube':'')+'.</p><button class="link" data-go="wipe">Borrar los registros de este dispositivo</button></div>';
+ $('#fDiv').addEventListener('change',drawDoc);$('#fQ').addEventListener('input',drawDoc);
+ drawDoc();
+ if(DB){try{const s=await Promise.race([DB.collection('entregas').get(),new Promise((_,rj)=>setTimeout(rj,10000))]);for(const x of s.docs){const q=await DB.doc('entregas/'+x.id).collection('r').get();q.docs.forEach(y=>{const v=y.data();if(v&&v.id&&typeof v.pts==='number'&&!ALL.some(z=>z.id===v.id))ALL.push(Object.assign({nube:1},v))})}drawDoc()}catch(e){}}
+}
+function filtered(){const dv=$('#fDiv')?.value||'',q=norm($('#fQ')?.value||'');return ALL.filter(r=>(!dv||r.div===dv)&&(!q||norm(r.nom+' '+r.ape).includes(q))).sort((a,b)=>String(b.iso).localeCompare(String(a.iso)))}
+function drawDoc(){
+ const L=filtered();const avg=L.length?L.reduce((s,r)=>s+Number(r.nota),0)/L.length:0;
+ $('#docSum').innerHTML='<div class="tiles" style="margin-top:0"><div class="tile"><span class="mini">Entregas</span><b>'+L.length+'</b></div><div class="tile"><span class="mini">Nota promedio</span><b>'+(L.length?fmt1(avg):'—')+'</b></div><div class="tile"><span class="mini">Notas 7 o más</span><b>'+L.filter(r=>r.nota>=7).length+'</b></div></div>';
+ $('#docTbl').innerHTML=L.length?'<table class="stack"><thead><tr><th>Fecha</th><th>Alumno/a</th><th>Grado</th><th>Actividad</th><th style="text-align:right">Puntaje</th><th style="text-align:right">Nota</th><th>Informe</th></tr></thead><tbody>'+L.map(r=>'<tr><td>'+esc(r.fecha)+'</td><td><b>'+esc(r.ape)+', '+esc(r.nom)+'</b></td><td>4.º '+esc(r.div)+'</td><td>'+esc(r.act)+'</td><td class="n">'+esc(r.pts)+' / '+esc(r.tot)+'</td><td class="n"><b>'+esc(fmt1(r.nota))+'</b></td><td><button class="btn sm" data-go="docPdf" data-id="'+esc(r.id)+'">PDF</button></td></tr>').join('')+'</tbody></table>':'<p class="mini">Todavía no hay entregas para mostrar.</p>';
+}
+function exportCSV(){
+ const L=filtered();if(!L.length){toast('No hay resultados para exportar.');return}
+ const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+ const H=['Apellido','Nombre','Grado','Fecha','Actividad','Puntaje','Puntaje total','Porcentaje','Nota',...CK.map(k=>CN[k]+' (correctas)')];
+ const lines=[H.map(q).join(';')].concat(L.map(r=>[r.ape,r.nom,'4.º '+r.div,r.fecha,r.act,r.pts,r.tot,fmt1(r.pct),fmt1(r.nota),...CK.map(k=>{const c=r.cont&&r.cont[k];return c&&c.t?c.o+' de '+c.t:'—'})].map(q).join(';')));
+ saveFile('Registro_Evaluacion_Lengua_4grado_'+new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'}).replace(/\//g,'-')+'.csv','﻿'+lines.join('\r\n'));
+}
+
+/* ================= BOTONES ================= */
+const GO={
+ div:el=>{DIV=el.dataset.div;document.querySelectorAll('[data-div]').forEach(b=>b.classList.toggle('sel',b===el))},
+ resume:()=>{const p=LS.get('mg2:prog:'+LS.get('mg2:last',''),null);if(p&&p.st)begin(p.st)},
+ lastRes:()=>{const r=recs().find(x=>x.id===LS.get('mg2:lastrec',''));if(r){CUR=r;renderRes(r,false);show('s-res')}},
+ doc:()=>modal('<h3>Acceso docente</h3><label class="l" for="iPin">PIN</label><input id="iPin" type="password" inputmode="numeric" autocomplete="off"><div class="row"><button class="btn" data-go="pinOk">Entrar</button><button class="btn ghost" data-go="closeM">Cancelar</button></div>'),
+ pinOk:()=>{if($('#iPin').value===String(LS.get('mg2:pin','1234'))){closeModal();renderDoc();show('s-doc')}else toast('PIN incorrecto.')},
+ closeM:closeModal,
+ map:()=>{SEL=SELM=null;renderMap();show('s-map')},
+ saveExit:()=>{save();S=null;toast('Guardado. Podés seguir cuando quieras.');renderLogin();show('s-login')},
+ open:el=>openFicha(+el.dataset.fi),
+ step:el=>{S.cur.ai=+el.dataset.ai;SEL=SELM=null;save();renderAct();scrollTo(0,0)},
+ prev:()=>{S.cur.ai--;SEL=SELM=null;save();renderAct();scrollTo(0,0)},
+ next:()=>{S.cur.ai++;SEL=SELM=null;save();renderAct();scrollTo(0,0)},
+ finalize:()=>{const[d,n]=cnt();if(d<n){modal('<h3>Te falta'+(n-d>1?'n ':' ')+(n-d)+' respuesta'+(n-d>1?'s':'')+'</h3><p>Para entregar tenés que responder todas las actividades.</p><div class="row"><button class="btn" data-go="pend">Ir a lo que falta</button><button class="btn ghost" data-go="closeM">Cerrar</button></div>');return}
+  modal('<h3>¿Entregar la evaluación?</h3><p>Después de entregar no vas a poder cambiar tus respuestas.</p><div class="row"><button class="btn red" data-go="submit">Sí, entregar</button><button class="btn ghost" data-go="closeM">Revisar antes</button></div>')},
+ pend:()=>{closeModal();for(const fi of FL())for(let ai=0;ai<F[fi].acts.length;ai++)if(done(fi,ai)<need(F[fi].acts[ai])){S.cur={fi,ai};SEL=SELM=null;renderAct();show('s-act');return}},
+ submit:()=>{const[d,n]=cnt();if(d<n)return;closeModal();const r=evaluate();storeRec(r);cloudPush(r);LS.del('mg2:prog:'+S.sk);LS.del('mg2:last');LS.set('mg2:lastrec',r.id);CUR=r;S=null;renderRes(r,false);show('s-res');setTimeout(()=>confetti(240),300)},
+ review:()=>{renderRes(CUR,true);setTimeout(()=>$('#rv')?.scrollIntoView({behavior:RM?'auto':'smooth'}),50)},
+ pdf:()=>{if(CUR)makePDF(CUR)},
+ newEval:()=>{CUR=null;renderLogin();show('s-login')},
+ docPdf:el=>{const r=ALL.find(x=>x.id===el.dataset.id);if(r)makePDF(r)},
+ csv:exportCSV,
+ chpin:()=>modal('<h3>Cambiar PIN</h3><label class="l" for="iNewPin">Nuevo PIN (mínimo 4 caracteres)</label><input id="iNewPin" type="password" autocomplete="off"><div class="row"><button class="btn" data-go="chpinOk">Guardar</button><button class="btn ghost" data-go="closeM">Cancelar</button></div>'),
+ chpinOk:()=>{const v=$('#iNewPin').value.trim();if(v.length<4){toast('Usá al menos 4 caracteres.');return}LS.set('mg2:pin',v);closeModal();toast('PIN actualizado.')},
+ wipe:()=>modal('<h3>¿Borrar los registros?</h3><p>Se borran las entregas guardadas en este dispositivo. No se puede deshacer.</p><div class="row"><button class="btn red" data-go="wipeOk">Sí, borrar</button><button class="btn ghost" data-go="closeM">Cancelar</button></div>'),
+ wipeOk:()=>{LS.set('mg2:recs',[]);closeModal();renderDoc()},
+ docExit:()=>{renderLogin();show('s-login')}
+};
+document.addEventListener('click',e=>{
+ const g=e.target.closest('[data-go]');if(g){e.preventDefault();GO[g.dataset.go]&&GO[g.dataset.go](g,e);return}
+ const o=e.target.closest('.opt[data-set]');if(o){setAns(o.dataset.set,o.dataset.v);return}
+ const c=e.target.closest('.chip');if(c){if(e.detail===0){const id=c.dataset.a,i=+c.dataset.chip;SEL=(SEL&&SEL.id===id&&SEL.i===i)?null:{id,i};renderAct()}return}
+ const b=e.target.closest('[data-bin]');if(b){if(SEL&&SEL.id===b.dataset.a)place(SEL.id,SEL.i,+b.dataset.bin);return}
+ const l=e.target.closest('[data-ml]');if(l){const i=+l.dataset.ml;SELM=SELM===i?null:i;renderAct();return}
+ const r=e.target.closest('[data-mr]');if(r){if(SELM==null){toast('Primero tocá una palabra de la izquierda.');return}const k=r.dataset.a+'.'+SELM;SELM=null;setAns(k,r.dataset.mr);return}
+ const t=e.target.closest('[data-tok]');if(t){const k=t.dataset.a+'.d',j=+t.dataset.tok,s=(S.ans[k]||[]).slice(),p=s.indexOf(j);if(p<0)s.push(j);else s.splice(p,1);setAns(k,s.length?s:undefined);return}
+ if(e.target.id==='modal')closeModal();
+});
+document.addEventListener('change',e=>{if(e.target.matches('select.tg'))setAns(e.target.dataset.set,e.target.value||undefined)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='iPin')GO.pinOk();if(e.key==='Enter'&&e.target.id==='iNewPin')GO.chpinOk();if(e.key==='Escape')closeModal()});
+addEventListener('hashchange',()=>{if($('#s-login').classList.contains('on'))renderLogin()});
+renderLogin();
+}
+</script>
+</body>
+</html>
